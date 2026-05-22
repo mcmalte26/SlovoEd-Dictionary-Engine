@@ -70,7 +70,7 @@ CSldArticles::CSldArticles(CSldDictionary &aDict, ISldLayerAccess &aLayerAccess,
 	m_Input = sld2::CreateInput(aHeader.ArticlesCompressionMethod);
 	if (!m_Input)
 		error_out(eCommonWrongCompressionType);
-	error = m_Input->Init(aData, aHeader.articlesDataType, aHeader.articlesTreeType, aHeader.NumberOfStyles, aHeader.articlesQAType, 0);
+	error = m_Input->Init(aData, aHeader.articlesDataType, aHeader.articlesTreeType, aHeader.NumberOfStyles, aHeader.articlesQAType, 1);
 	if (error != eOK)
 		error_out(error);
 
@@ -151,12 +151,23 @@ ESldError CSldArticles::Translate(Int32 aIndex, ESldTranslationFullnesType aFull
 		}
 	}
 
-	error = m_Input->GetSearchPointIndex(low, &m_CurrentIndex);
-	if (error != eOK)
-		return error;
-	error = m_Input->GoTo(low);
-	if (error != eOK)
-		return error;
+	if (hi > 0)
+	{
+		error = m_Input->GetSearchPointIndex(low, &m_CurrentIndex);
+		if (error != eOK)
+			return error;
+		error = m_Input->GoTo(low);
+		if (error != eOK)
+			return error;
+	}
+	else
+	{
+		// No QA table: start from the beginning of the stream and scan forward.
+		m_CurrentIndex = -1;
+		error = m_Input->SetCurrentPosition(0);
+		if (error != eOK)
+			return error;
+	}
 
 	while (m_CurrentIndex < aIndex)
 	{
