@@ -65,6 +65,8 @@ engine_SOURCES := \
 	SldImageManager.cpp \
 	SldIndexes.cpp \
 	SldInputBase.cpp \
+	SldInputCharChain.cpp \
+	SldInputCountChars.cpp \
 	SldInputText.cpp \
 	SldIntFormatter.cpp \
 	SldList.cpp \

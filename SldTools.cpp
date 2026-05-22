@@ -1,6 +1,8 @@
 ﻿#include "SldTools.h"
 
 #include "SldSerialNumber.h"
+#include "SldInputCharChain.h"
+#include "SldInputCountChars.h"
 #include "SldInputText.h"
 
 
@@ -225,6 +227,10 @@ sld2::UniquePtr<ISldInput> sld2::CreateInput(UInt32 aCompressionMethod)
 	{
 	case SLD_COMPRESSION_METHOD_TEXT:
 		return make_unique<CSldInputText>();
+	case SLD_COMPRESSION_METHOD_COUNT_CHARS:
+		return make_unique<CSldInputCountChars>();
+	case SLD_COMPRESSION_METHOD_CHAR_CHAIN:
+		return make_unique<CSldInputCharChain>();
 	default: break;
 	}
 	return nullptr;
