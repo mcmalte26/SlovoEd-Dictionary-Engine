@@ -6,7 +6,7 @@
 #define	SLOVOED2_ENGINE_BUILD			131
 
 /// Номер версии ядра
-#define	SLOVOED2_ENGINE_VERSION			134
+#define	SLOVOED2_ENGINE_VERSION			135
 
 /// Минимально поддерживаемый номер версии баз
 #define	SLOVOED2_MIN_ENGINE_VERSION		101
