@@ -19,9 +19,43 @@ bool MorphoData::Init(ISDCFile *aFile, ISldLayerAccess * aLayerAcces)
 	if (m_database.Open(aFile) != eOK)
 		return false;
 
+	// читаем заголовок
+	auto resHeader = m_database.GetResource(MORPHODATA_RES_HEADER, 0);
+	if (resHeader == eOK && resHeader.size() >= 16)
+	{
+		const MorphoDataHeader* header = (const MorphoDataHeader*)resHeader.ptr();
+		const UInt32 format = MORPHO_SWAP_32(header->format);
+
+		// Сначала пробуем классические форматы морфологии (v1/v2),
+		// как это делает нативный движок для HEAD-морфо контейнеров.
+		if (MorphoData_v1::IsCoreSupportFormat(format))
+		{
+			imorpho = sld2::make_unique<MorphoData_v1>();
+			if (!imorpho)
+				return false;
+		}
+		else if (MorphoData_v2::IsCoreSupportFormat(format))
+		{
+			imorpho = sld2::make_unique<MorphoData_v2>();
+			if (!imorpho)
+				return false;
+		}
+
+		if (imorpho)
+		{
+			if (!imorpho->Init(m_database))
+				return false;
+
+			initFlag = 1;
+			return true;
+		}
+	}
+
 	if (m_database.GetDatabaseType() == eDatabaseType_InflectionMorphology)
 	{
 		imorpho = sld2::make_unique<MorphoData_v3>(aFile, aLayerAcces);
+		if (!imorpho)
+			return false;
 
 		const bool isInit = imorpho->GetMorphoHeader(NULL);
 		if (isInit)
@@ -29,39 +63,9 @@ bool MorphoData::Init(ISDCFile *aFile, ISldLayerAccess * aLayerAcces)
 
 		return isInit;
 	}
-	// читаем заголовок
-	auto resHeader = m_database.GetResource(MORPHODATA_RES_HEADER, 0);
-	if (resHeader != eOK)
-		return false;
 
-	const MorphoDataHeader*	header = (MorphoDataHeader*)resHeader.ptr();
-	const UInt32 format = MORPHO_SWAP_32(header->format);
+	return false;
 
-	// проверяем версию формата
-	if (MorphoData_v1::IsCoreSupportFormat(format))
-	{
-		imorpho = sld2::make_unique<MorphoData_v1>();
-		if (!imorpho)
-			return false;
-	}
-	else if (MorphoData_v2::IsCoreSupportFormat(format))
-	{
-		imorpho = sld2::make_unique<MorphoData_v2>();
-		if (!imorpho)
-			return false;
-	}
-	else
-	{
-		return false;
-	}
-
-	// Инициализируем объект
-	if (!imorpho->Init(m_database))
-		return false;
-
-	// Все хорошо, инициализация прошла успешно
-	initFlag = 1;
-	return true;
 }
 
 void MorphoData::Close()

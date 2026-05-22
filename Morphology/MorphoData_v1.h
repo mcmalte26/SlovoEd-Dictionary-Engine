@@ -211,9 +211,8 @@ typedef UInt16 STAT_VECTOR_SIZE_V1;
 
 	public:
 
-		stat_vector_v1()
+		stat_vector_v1() : bsize(0)
 		{
-			bsize = 0;		/** размер массива в байтах */
 //			sldMemZero(array, 0, sizeof(array));
 		}
 

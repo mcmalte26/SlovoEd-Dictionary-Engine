@@ -214,9 +214,8 @@ typedef UInt32 STAT_VECTOR_SIZE_V2;
 
 	public:
 
-		stat_vector_v2()
+		stat_vector_v2() : bsize(0)
 		{
-			bsize = 0;		/** размер массива в байтах */
 //			sldMemZero(array, 0, sizeof(array));
 		}
 
