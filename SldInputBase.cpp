@@ -20,6 +20,11 @@ ESldError CSldInputBase::Init(CSDCReadMy &aData, UInt32 aDataType, UInt32 aAssis
 	if (error != eOK)
 		return error;
 
+	// Reset QA state for every init call. Some resources (e.g. ARTQ in method-2 dictionaries)
+	// may not contain a standard QA header, and we must not leave stale/garbage values behind.
+	sld2::memzero(m_QAHeader);
+	m_QA.resize(0);
+
 	// Читаем таблицу быстрого доступа
 	if (!(aListVersion == 0 || aListVersion == VERSION_LIST_BASE))
 		return eOK;
@@ -29,8 +34,21 @@ ESldError CSldInputBase::Init(CSDCReadMy &aData, UInt32 aDataType, UInt32 aAssis
 	if (res != eOK)
 		return res.error();
 
+	if (res.size() < sizeof(m_QAHeader))
+		return eCommonWrongResourceSize;
+
 	// Заголовок
 	sldMemCopy(&m_QAHeader, res.ptr(), sizeof(m_QAHeader));
+
+	// Validate header before trusting its fields.
+	if (m_QAHeader.HeaderSize > res.size())
+	{
+		// QA resource does not have a standard header (as seen in some dictionaries'
+		// articlesQAType). Skip QA loading; decoding will use non-QA fallback path.
+		sld2::memzero(m_QAHeader);
+		m_QA.resize(0);
+		return eOK;
+	}
 
 	// Выделяем память для таблицы
 	UInt32 QATotalTableSize = m_QAHeader.QAEntrySize * m_QAHeader.Count;
@@ -39,6 +57,11 @@ ESldError CSldInputBase::Init(CSDCReadMy &aData, UInt32 aDataType, UInt32 aAssis
 
 	// Копируем данные таблицы из первого ресурса
 	UInt32 CopySize = res.size() - m_QAHeader.HeaderSize;
+
+	// Safety: don't copy more than we allocated
+	if (CopySize > QATotalTableSize)
+		CopySize = QATotalTableSize;
+
 	sldMemCopy(m_QA.data(), res.ptr() + m_QAHeader.HeaderSize, CopySize);
 
 	// TODO: этот код, который читает данные из нескольких ресурсов, нужно будет убрать, когда все сконвертированные словари
