@@ -4840,11 +4840,10 @@ ESldError CSldDictionary::InitRegistration(void)
 
 	for (UInt32 i = 0; i < GetDictionaryHeader()->NumberOfLists; i++)
 	{
-		ISldList* pList = 0;
-		ESldError error = GetWordList(i, &pList);
-		if (error != eOK)
-			return error;
-
+		// Avoid forcing list initialization during registration setup.
+		// Some dictionaries can be opened and used even when specific list QA tables
+		// are not suitable for eager initialization.
+		ISldList* pList = (m_List && i < m_ListCount) ? m_List[i] : 0;
 		if (pList)
 		{
 			error = pList->SetHASH(m_RegistrationData.HASH);
